@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ML Ad Analyzer</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f0;color:#1a1a1a;min-height:100vh}
+  .topbar{background:#fff;border-bottom:1px solid #e5e5e5;padding:0 2rem;display:flex;align-items:center;gap:12px;height:56px}
+  .logo{width:32px;height:32px;background:#FFE600;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;color:#1a1a1a}
+  .topbar h1{font-size:16px;font-weight:600}
+  .topbar span{font-size:13px;color:#888;margin-left:4px}
+  .tabs{display:flex;gap:0;margin-left:auto}
+  .tab{padding:6px 16px;font-size:13px;background:none;border:1px solid #e5e5e5;cursor:pointer;color:#555}
+  .tab:first-child{border-radius:6px 0 0 6px}
+  .tab:last-child{border-radius:0 6px 6px 0}
+  .tab.active{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+  .main{max-width:800px;margin:2rem auto;padding:0 1.5rem}
+  .card{background:#fff;border-radius:12px;border:1px solid #e5e5e5;padding:1.5rem}
+  .input-row{display:flex;gap:8px;margin-bottom:1rem}
+  input[type=url],input[type=text],textarea{width:100%;padding:9px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;font-family:inherit;outline:none}
+  input:focus,textarea:focus{border-color:#1a1a1a}
+  textarea{resize:vertical;min-height:120px;font-family:'Menlo','Courier New',monospace;font-size:12px}
+  button.primary{padding:9px 18px;background:#1a1a1a;color:#fff;border:none;border-radius:8px;font-size:14px;cursor:pointer;white-space:nowrap}
+  button.primary:disabled{opacity:0.4;cursor:default}
+  button.secondary{padding:8px 14px;background:#fff;color:#1a1a1a;border:1px solid #ddd;border-radius:8px;font-size:13px;cursor:pointer}
+  button.secondary:hover{background:#f5f5f0}
+  button.yellow{background:#FFE600;color:#1a1a1a;border:none;border-radius:8px;padding:9px 18px;font-size:14px;font-weight:600;cursor:pointer}
+  .label{font-size:12px;color:#888;margin-bottom:6px}
+  .error{background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:12px 16px;color:#dc2626;font-size:13px;margin-bottom:1rem}
+  .loading{text-align:center;padding:2.5rem;color:#888;font-size:14px}
+  .spinner{display:inline-block;width:24px;height:24px;border:2px solid #e5e5e5;border-top-color:#1a1a1a;border-radius:50%;animation:spin 0.7s linear infinite;margin-bottom:10px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .score-box{display:grid;grid-template-columns:140px 1fr;gap:1rem;align-items:start}
+  .circle-wrap{display:flex;flex-direction:column;align-items:center}
+  .dim-row{margin-bottom:10px}
+  .dim-header{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;color:#555}
+  .dim-track{height:5px;background:#f0f0ec;border-radius:3px;overflow:hidden}
+  .dim-bar{height:100%;border-radius:3px;transition:width 0.8s ease}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem}
+  .item{display:flex;gap:8px;margin-bottom:8px;font-size:13px;align-items:flex-start;line-height:1.5}
+  .dot-green{width:16px;height:16px;border-radius:50%;background:#dcfce7;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+  .dot-green svg,.dot-red svg{width:10px;height:10px}
+  .dot-red{width:16px;height:16px;border-radius:50%;background:#fee2e2;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+  .rec-num{width:20px;height:20px;background:#FFE600;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:11px;font-weight:700;color:#1a1a1a}
+  .product-meta{font-size:12px;color:#888;margin-bottom:3px}
+  .product-name{font-size:15px;font-weight:600;margin-bottom:8px}
+  .meta-chips{display:flex;gap:12px;font-size:12px;color:#888;flex-wrap:wrap}
+  .section-title{font-size:12px;color:#888;margin-bottom:10px;font-weight:500;text-transform:uppercase;letter-spacing:.5px}
+  .divider{height:1px;background:#f0f0ec;margin:1rem 0}
+  .bulk-progress{margin-top:1rem}
+  .prog-track{height:6px;background:#f0f0ec;border-radius:3px;overflow:hidden;margin:8px 0}
+  .prog-bar{height:100%;background:#FFE600;border-radius:3px;transition:width 0.4s}
+  .bulk-results table{width:100%;border-collapse:collapse;font-size:13px}
+  .bulk-results th{text-align:left;padding:8px 10px;border-bottom:2px solid #e5e5e5;font-size:12px;color:#888;font-weight:500}
+  .bulk-results td{padding:8px 10px;border-bottom:1px solid #f0f0ec;vertical-align:top}
+  .bulk-results tr:hover td{background:#fafaf8}
+  .score-pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;font-weight:600}
+  .export-row{display:flex;gap:8px;margin-top:1rem;justify-content:flex-end}
+  @media(max-width:600px){
+    .score-box{grid-template-columns:1fr}
+    .two-col{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">ML</div>
+  <h1>Ad Analyzer</h1>
+  <span>powered by Claude</span>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('single')">Individual</button>
+    <button class="tab" onclick="switchTab('bulk')">Masivo</button>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- SINGLE TAB -->
+  <div id="tab-single">
+    <div class="card" style="margin-bottom:1rem">
+      <div class="label">URL del anuncio</div>
+      <div class="input-row">
+        <input type="url" id="singleUrl" placeholder="https://www.mercadolibre.com.ar/..." onkeydown="if(event.key==='Enter')analyzeSingle()"/>
+        <button class="primary" id="singleBtn" onclick="analyzeSingle()">Analizar</button>
+      </div>
+    </div>
+    <div id="singleError" class="error" style="display:none"></div>
+    <div id="singleLoading" class="loading" style="display:none">
+      <div class="spinner"></div>
+      <div id="singleLoadMsg">Accediendo al anuncio...</div>
+    </div>
+    <div id="singleResult" style="display:none"></div>
+  </div>
+
+  <!-- BULK TAB -->
+  <div id="tab-bulk" style="display:none">
+    <div class="card" style="margin-bottom:1rem">
+      <div class="label">URLs (una por línea)</div>
+      <textarea id="bulkUrls" placeholder="https://www.mercadolibre.com.ar/producto-1&#10;https://www.mercadolibre.com.ar/producto-2&#10;https://www.mercadolibre.com.ar/producto-3"></textarea>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:10px">
+        <button class="primary" id="bulkBtn" onclick="analyzeBulk()">Analizar todo</button>
+        <span style="font-size:12px;color:#888" id="bulkCount"></span>
+        <button class="secondary" onclick="document.getElementById('csvInput').click()">Importar CSV</button>
+        <input type="file" id="csvInput" accept=".csv,.txt" style="display:none" onchange="loadCSV(this)"/>
+      </div>
+    </div>
+    <div id="bulkError" class="error" style="display:none"></div>
+    <div id="bulkLoading" style="display:none" class="card">
+      <div class="spinner" style="display:block;margin:0 auto 10px"></div>
+      <div style="text-align:center;font-size:14px;color:#888;margin-bottom:10px" id="bulkLoadMsg">Preparando...</div>
+      <div class="prog-track"><div class="prog-bar" id="progBar" style="width:0%"></div></div>
+      <div style="text-align:center;font-size:12px;color:#aaa" id="progText">0 / 0</div>
+    </div>
+    <div id="bulkResults" style="display:none"></div>
+  </div>
+
+</div>
+
+<script>
+const MSGS = ["Accediendo al anuncio...","Analizando título y descripción...","Evaluando fotos y precio...","Calculando puntuación final..."];
+
+function switchTab(t) {
+  document.getElementById("tab-single").style.display = t==="single"?"block":"none";
+  document.getElementById("tab-bulk").style.display = t==="bulk"?"block":"none";
+  document.querySelectorAll(".tab").forEach((el,i) => el.classList.toggle("active", (t==="single"&&i===0)||(t==="bulk"&&i===1)));
+}
+
+function color(score, max=100) {
+  const p = max===10 ? score*10 : score;
+  return p>=80?"#16a34a":p>=60?"#ca8a04":p>=40?"#ea580c":"#dc2626";
+}
+function label(s){return s>=80?"Excelente":s>=60?"Bueno":s>=40?"Regular":"Deficiente"}
+
+function scoreCircle(score){
+  const r=52,circ=2*Math.PI*r,off=circ-(score/100)*circ,col=color(score);
+  return `<svg width="130" height="130" viewBox="0 0 140 140">
+    <circle cx="70" cy="70" r="${r}" fill="none" stroke="#f0f0ec" stroke-width="10"/>
+    <circle cx="70" cy="70" r="${r}" fill="none" stroke="${col}" stroke-width="10"
+      stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"
+      stroke-linecap="round" transform="rotate(-90 70 70)" style="transition:stroke-dashoffset 1s ease"/>
+    <text x="70" y="62" text-anchor="middle" font-size="30" font-weight="700" fill="${col}">${score}</text>
+    <text x="70" y="82" text-anchor="middle" font-size="12" fill="#888">${label(score)}</text>
+    <text x="70" y="97" text-anchor="middle" font-size="11" fill="#aaa">de 100</text>
+  </svg>`;
+}
+
+function dimBar(lbl, score){
+  const col=color(score,10);
+  return `<div class="dim-row">
+    <div class="dim-header"><span>${lbl}</span><span style="color:${col};font-weight:600">${score}/10</span></div>
+    <div class="dim-track"><div class="dim-bar" style="width:${score*10}%;background:${col}"></div></div>
+  </div>`;
+}
+
+function renderResult(d){
+  const dims=Object.values(d.dimensions||{});
+  return `<div class="card">
+    <div class="product-meta">${d.category||""}</div>
+    <div class="product-name">${d.product_name||"—"}</div>
+    <div class="meta-chips">
+      ${d.price?`<span>💲 ${d.price}</span>`:""}
+      ${d.seller?`<span>👤 ${d.seller}</span>`:""}
+    </div>
+    <div class="divider"></div>
+    <div class="score-box">
+      <div class="circle-wrap">
+        <div class="section-title">Puntuación</div>
+        ${scoreCircle(d.overall_score)}
+      </div>
+      <div>
+        <div class="section-title">Por dimensión</div>
+        ${dims.map(dm=>dimBar(dm.label,dm.score)).join("")}
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="two-col">
+      <div>
+        <div class="section-title">Puntos fuertes</div>
+        ${(d.pros||[]).map(p=>`<div class="item"><div class="dot-green"><svg viewBox="0 0 10 10" fill="none"><path d="M2 5l2.5 2.5L8 3" stroke="#16a34a" stroke-width="1.5" stroke-linecap="round"/></svg></div><span>${p}</span></div>`).join("")}
+      </div>
+      <div>
+        <div class="section-title">Áreas de mejora</div>
+        ${(d.cons||[]).map(c=>`<div class="item"><div class="dot-red"><svg viewBox="0 0 10 10" fill="none"><path d="M3 3l4 4M7 3l-4 4" stroke="#dc2626" stroke-width="1.5" stroke-linecap="round"/></svg></div><span>${c}</span></div>`).join("")}
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="section-title">Recomendaciones</div>
+    ${(d.recommendations||[]).map((r,i)=>`<div class="item"><div class="rec-num">${i+1}</div><span>${r}</span></div>`).join("")}
+  </div>`;
+}
+
+let msgInterval;
+async function analyzeSingle(){
+  const url=document.getElementById("singleUrl").value.trim();
+  if(!url) return;
+  document.getElementById("singleResult").style.display="none";
+  document.getElementById("singleError").style.display="none";
+  document.getElementById("singleLoading").style.display="block";
+  document.getElementById("singleBtn").disabled=true;
+  let mi=0;
+  msgInterval=setInterval(()=>{mi=(mi+1)%MSGS.length;document.getElementById("singleLoadMsg").textContent=MSGS[mi]},2200);
+  try{
+    const res=await fetch("/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});
+    const data=await res.json();
+    if(data.error) throw new Error(data.error);
+    clearInterval(msgInterval);
+    document.getElementById("singleLoading").style.display="none";
+    const el=document.getElementById("singleResult");
+    el.innerHTML=renderResult(data);
+    el.style.display="block";
+  } catch(e){
+    clearInterval(msgInterval);
+    document.getElementById("singleLoading").style.display="none";
+    document.getElementById("singleError").textContent=e.message||"Error al analizar";
+    document.getElementById("singleError").style.display="block";
+  } finally{
+    document.getElementById("singleBtn").disabled=false;
+  }
+}
+
+function loadCSV(input){
+  const file=input.files[0];
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const lines=e.target.result.split("\n").map(l=>l.trim()).filter(l=>l.startsWith("http"));
+    document.getElementById("bulkUrls").value=lines.join("\n");
+    updateBulkCount();
+  };
+  reader.readAsText(file);
+}
+
+function updateBulkCount(){
+  const urls=document.getElementById("bulkUrls").value.trim().split("\n").filter(u=>u.trim().startsWith("http"));
+  document.getElementById("bulkCount").textContent=urls.length?`${urls.length} URL${urls.length>1?"s":""}`:"";}
+
+document.getElementById("bulkUrls").addEventListener("input",updateBulkCount);
+
+let bulkData=[];
+async function analyzeBulk(){
+  const raw=document.getElementById("bulkUrls").value.trim().split("\n").filter(u=>u.trim().startsWith("http")).map(u=>u.trim());
+  if(!raw.length) return;
+  bulkData=[];
+  document.getElementById("bulkResults").style.display="none";
+  document.getElementById("bulkError").style.display="none";
+  document.getElementById("bulkLoading").style.display="block";
+  document.getElementById("bulkBtn").disabled=true;
+  document.getElementById("progBar").style.width="0%";
+  document.getElementById("progText").textContent=`0 / ${raw.length}`;
+
+  let done=0;
+  async function one(url){
+    document.getElementById("bulkLoadMsg").textContent=`Analizando: ${url.split("/").pop().slice(0,50)}...`;
+    const res=await fetch("/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});
+    const data=await res.json();
+    done++;
+    document.getElementById("progBar").style.width=`${Math.round(done/raw.length*100)}%`;
+    document.getElementById("progText").textContent=`${done} / ${raw.length}`;
+    return {url,...data};
+  }
+
+  // Concurrency 3
+  const results=[];
+  for(let i=0;i<raw.length;i+=3){
+    const batch=raw.slice(i,i+3);
+    const batchRes=await Promise.all(batch.map(one));
+    results.push(...batchRes);
+  }
+  bulkData=results;
+
+  document.getElementById("bulkLoading").style.display="none";
+  document.getElementById("bulkBtn").disabled=false;
+
+  const el=document.getElementById("bulkResults");
+  el.innerHTML=`<div class="card bulk-results">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+      <div style="font-size:14px;font-weight:600">${results.length} anuncios analizados</div>
+      <div class="export-row" style="margin:0">
+        <button class="secondary" onclick="exportJSON()">Exportar JSON</button>
+        <button class="yellow" onclick="exportCSV()">Exportar CSV</button>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th>Producto</th><th>Precio</th><th>Puntuación</th><th>Título</th><th>Descripción</th><th>Fotos</th></tr></thead>
+      <tbody>
+        ${results.map(r=>{
+          if(r.error) return `<tr><td colspan="6" style="color:#dc2626;font-size:12px">${r.url}<br>${r.error}</td></tr>`;
+          const s=r.overall_score,col=color(s),dims=r.dimensions||{};
+          return `<tr>
+            <td><div style="font-weight:500;font-size:13px">${r.product_name||"—"}</div><div style="font-size:11px;color:#aaa;margin-top:2px">${r.seller||""}</div></td>
+            <td style="font-size:13px">${r.price||"—"}</td>
+            <td><span class="score-pill" style="background:${col}22;color:${col}">${s}</span></td>
+            <td style="font-size:12px;color:#555">${(dims.title||{}).score||"—"}/10</td>
+            <td style="font-size:12px;color:#555">${(dims.description||{}).score||"—"}/10</td>
+            <td style="font-size:12px;color:#555">${(dims.photos||{}).score||"—"}/10</td>
+          </tr>`;
+        }).join("")}
+      </tbody>
+    </table>
+  </div>`;
+  el.style.display="block";
+}
+
+function exportCSV(){
+  const headers=["url","product_name","category","seller","price","overall_score","title","description","photos","price_dim","keywords","category_dim","pros","cons","recommendations"];
+  const rows=bulkData.map(r=>{
+    const d=r.dimensions||{};
+    return [r.url,r.product_name,r.category,r.seller,r.price,r.overall_score,
+      d.title?.score,d.description?.score,d.photos?.score,d.price?.score,d.keywords?.score,d.category?.score,
+      (r.pros||[]).join(" | "),(r.cons||[]).join(" | "),(r.recommendations||[]).join(" | ")
+    ].map(v=>`"${String(v||"").replace(/"/g,'""')}"`).join(",");
+  });
+  download([headers.join(","),...rows].join("\n"),"ml_analysis.csv","text/csv");
+}
+
+function exportJSON(){
+  download(JSON.stringify(bulkData,null,2),"ml_analysis.json","application/json");
+}
+
+function download(content,filename,type){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([content],{type}));
+  a.download=filename;a.click();
+}
+</script>
+</body>
+</html>
