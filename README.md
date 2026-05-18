@@ -119,3 +119,10 @@ ml-ad-analyzer/
   "recommendations": ["Add a comparison table", "..."]
 }
 ```
+
+## 💸 Donations
+If you'd like to support this project:
+- 🇦🇷 ARS (Argentina)  
+  Alias: `lazaro.503.alaba.mp`
+- 🌎 USD (Argentina only, local transfers)  
+  Alias: `ahogada.duras.foca`
