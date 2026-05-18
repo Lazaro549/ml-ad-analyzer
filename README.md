@@ -1,33 +1,33 @@
 # ML Ad Analyzer
 
-Análisis de anuncios de Mercado Libre con IA (Claude). Evalúa título, descripción, fotos, precio, palabras clave y atributos, y devuelve una puntuación de 0 a 100 con recomendaciones concretas.
+AI-powered Mercado Libre listing analyzer built with Claude. Scores listings across title, description, photos, price, keywords, and attributes — returning a 0–100 score with actionable recommendations.
 
-## Características
+## Features
 
-- Análisis individual vía interfaz web
-- Análisis masivo desde la UI (importar CSV, exportar resultados)
-- CLI para procesar lotes grandes desde terminal
-- API REST lista para integraciones
+- Single listing analysis via web UI
+- Bulk analysis from the UI (import CSV, export results)
+- CLI for processing large batches from the terminal
+- REST API ready for integrations
 
 ## Setup
 
 ```bash
-git clone https://github.com/TU_USUARIO/ml-ad-analyzer
+git clone https://github.com/YOUR_USERNAME/ml-ad-analyzer
 cd ml-ad-analyzer
 
 pip install -r requirements.txt
 
 cp .env.example .env
-# Editar .env y agregar tu ANTHROPIC_API_KEY
+# Edit .env and add your ANTHROPIC_API_KEY
 
 uvicorn main:app --reload
 ```
 
-Abrir http://localhost:8000
+Open http://localhost:8000
 
 ## API
 
-### Análisis individual
+### Single listing
 
 ```bash
 POST /analyze
@@ -36,7 +36,7 @@ Content-Type: application/json
 { "url": "https://www.mercadolibre.com.ar/..." }
 ```
 
-### Análisis masivo (JSON)
+### Bulk analysis (JSON response)
 
 ```bash
 POST /analyze/bulk
@@ -45,7 +45,7 @@ Content-Type: application/json
 { "urls": ["url1", "url2"], "concurrency": 3 }
 ```
 
-### Análisis masivo (descarga CSV)
+### Bulk analysis (CSV download)
 
 ```bash
 POST /analyze/bulk/csv
@@ -54,68 +54,68 @@ Content-Type: application/json
 { "urls": ["url1", "url2"] }
 ```
 
-## CLI — Análisis en lote
+## CLI — Batch analysis
 
-Ideal para cientos de anuncios sin abrir el browser.
+Best for hundreds of listings without opening a browser.
 
 ```bash
-# Desde un CSV con columna "url"
-python bulk/batch_analyze.py mis_anuncios.csv
+# From a CSV with a "url" column
+python bulk/batch_analyze.py my_listings.csv
 
-# Especificar columna, concurrencia y formato
-python bulk/batch_analyze.py productos.csv \
+# Custom column, concurrency, and format
+python bulk/batch_analyze.py products.csv \
   --url-column listing_url \
   --concurrency 5 \
   --format json \
-  --output resultados.json
+  --output results.json
 ```
 
-### Formato del CSV de entrada
+### Input CSV format
 
 ```csv
-url,nombre
-https://www.mercadolibre.com.ar/producto-1,Producto A
-https://www.mercadolibre.com.ar/producto-2,Producto B
+url,name
+https://www.mercadolibre.com.ar/product-1,Product A
+https://www.mercadolibre.com.ar/product-2,Product B
 ```
 
-### Formato del CSV de salida
+### Output CSV columns
 
 | url | product_name | overall_score | title_score | description_score | photos_score | pros | cons | recommendations |
 |-----|-------------|--------------|------------|------------------|-------------|------|------|----------------|
 
-## Estructura
+## Project structure
 
 ```
 ml-ad-analyzer/
 ├── main.py              # FastAPI app + endpoints
-├── analyzer.py          # Lógica de análisis con Claude
+├── analyzer.py          # Core analysis logic with Claude
 ├── requirements.txt
 ├── .env.example
 ├── frontend/
-│   └── index.html       # UI web (individual + masivo)
+│   └── index.html       # Web UI (single + bulk modes)
 └── bulk/
-    └── batch_analyze.py # CLI para lotes grandes
+    └── batch_analyze.py # CLI for large batches
 ```
 
-## Respuesta del análisis
+## Response format
 
 ```json
 {
   "product_name": "iPhone 14 Pro 256GB Space Black",
-  "category": "Celulares y Teléfonos > Apple",
-  "seller": "apple_store_oficial",
-  "price": "$1.299.999",
+  "category": "Cell Phones > Apple",
+  "seller": "apple_store_official",
+  "price": "$1,299,999",
   "overall_score": 82,
   "dimensions": {
-    "title":       { "score": 9, "label": "Título" },
-    "description": { "score": 7, "label": "Descripción" },
-    "photos":      { "score": 8, "label": "Fotografías" },
-    "price":       { "score": 7, "label": "Precio" },
-    "keywords":    { "score": 9, "label": "Palabras clave" },
-    "category":    { "score": 8, "label": "Atributos" }
+    "title":       { "score": 9, "label": "Title" },
+    "description": { "score": 7, "label": "Description" },
+    "photos":      { "score": 8, "label": "Photos" },
+    "price":       { "score": 7, "label": "Price" },
+    "keywords":    { "score": 9, "label": "Keywords" },
+    "category":    { "score": 8, "label": "Attributes" }
   },
-  "pros": ["Título con especificaciones claras", "..."],
-  "cons": ["Descripción sin tabla de especificaciones", "..."],
-  "recommendations": ["Agregar tabla comparativa", "..."]
+  "pros": ["Clear title with full specs", "..."],
+  "cons": ["Description lacks a spec table", "..."],
+  "recommendations": ["Add a comparison table", "..."]
 }
 ```

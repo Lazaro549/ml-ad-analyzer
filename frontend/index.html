@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
@@ -71,8 +71,8 @@
   <h1>Ad Analyzer</h1>
   <span>powered by Claude</span>
   <div class="tabs">
-    <button class="tab active" onclick="switchTab('single')">Individual</button>
-    <button class="tab" onclick="switchTab('bulk')">Masivo</button>
+    <button class="tab active" onclick="switchTab('single')">Single</button>
+    <button class="tab" onclick="switchTab('bulk')">Bulk</button>
   </div>
 </div>
 
@@ -81,16 +81,16 @@
   <!-- SINGLE TAB -->
   <div id="tab-single">
     <div class="card" style="margin-bottom:1rem">
-      <div class="label">URL del anuncio</div>
+      <div class="label">Listing URL</div>
       <div class="input-row">
         <input type="url" id="singleUrl" placeholder="https://www.mercadolibre.com.ar/..." onkeydown="if(event.key==='Enter')analyzeSingle()"/>
-        <button class="primary" id="singleBtn" onclick="analyzeSingle()">Analizar</button>
+        <button class="primary" id="singleBtn" onclick="analyzeSingle()">Analyze</button>
       </div>
     </div>
     <div id="singleError" class="error" style="display:none"></div>
     <div id="singleLoading" class="loading" style="display:none">
       <div class="spinner"></div>
-      <div id="singleLoadMsg">Accediendo al anuncio...</div>
+      <div id="singleLoadMsg">Accessing the listing...</div>
     </div>
     <div id="singleResult" style="display:none"></div>
   </div>
@@ -98,19 +98,19 @@
   <!-- BULK TAB -->
   <div id="tab-bulk" style="display:none">
     <div class="card" style="margin-bottom:1rem">
-      <div class="label">URLs (una por línea)</div>
-      <textarea id="bulkUrls" placeholder="https://www.mercadolibre.com.ar/producto-1&#10;https://www.mercadolibre.com.ar/producto-2&#10;https://www.mercadolibre.com.ar/producto-3"></textarea>
+      <div class="label">URLs (one per line)</div>
+      <textarea id="bulkUrls" placeholder="https://www.mercadolibre.com.ar/product-1&#10;https://www.mercadolibre.com.ar/product-2&#10;https://www.mercadolibre.com.ar/product-3"></textarea>
       <div style="display:flex;align-items:center;gap:10px;margin-top:10px">
-        <button class="primary" id="bulkBtn" onclick="analyzeBulk()">Analizar todo</button>
+        <button class="primary" id="bulkBtn" onclick="analyzeBulk()">Analyze all</button>
         <span style="font-size:12px;color:#888" id="bulkCount"></span>
-        <button class="secondary" onclick="document.getElementById('csvInput').click()">Importar CSV</button>
+        <button class="secondary" onclick="document.getElementById('csvInput').click()">Import CSV</button>
         <input type="file" id="csvInput" accept=".csv,.txt" style="display:none" onchange="loadCSV(this)"/>
       </div>
     </div>
     <div id="bulkError" class="error" style="display:none"></div>
     <div id="bulkLoading" style="display:none" class="card">
       <div class="spinner" style="display:block;margin:0 auto 10px"></div>
-      <div style="text-align:center;font-size:14px;color:#888;margin-bottom:10px" id="bulkLoadMsg">Preparando...</div>
+      <div style="text-align:center;font-size:14px;color:#888;margin-bottom:10px" id="bulkLoadMsg">Preparing...</div>
       <div class="prog-track"><div class="prog-bar" id="progBar" style="width:0%"></div></div>
       <div style="text-align:center;font-size:12px;color:#aaa" id="progText">0 / 0</div>
     </div>
@@ -120,7 +120,7 @@
 </div>
 
 <script>
-const MSGS = ["Accediendo al anuncio...","Analizando título y descripción...","Evaluando fotos y precio...","Calculando puntuación final..."];
+const MSGS = ["Accessing the listing...","Analyzing title and description...","Evaluating photos and price...","Calculating final score..."];
 
 function switchTab(t) {
   document.getElementById("tab-single").style.display = t==="single"?"block":"none";
@@ -132,7 +132,7 @@ function color(score, max=100) {
   const p = max===10 ? score*10 : score;
   return p>=80?"#16a34a":p>=60?"#ca8a04":p>=40?"#ea580c":"#dc2626";
 }
-function label(s){return s>=80?"Excelente":s>=60?"Bueno":s>=40?"Regular":"Deficiente"}
+function label(s){return s>=80?"Excellent":s>=60?"Good":s>=40?"Fair":"Poor"}
 
 function scoreCircle(score){
   const r=52,circ=2*Math.PI*r,off=circ-(score/100)*circ,col=color(score);
@@ -143,7 +143,7 @@ function scoreCircle(score){
       stroke-linecap="round" transform="rotate(-90 70 70)" style="transition:stroke-dashoffset 1s ease"/>
     <text x="70" y="62" text-anchor="middle" font-size="30" font-weight="700" fill="${col}">${score}</text>
     <text x="70" y="82" text-anchor="middle" font-size="12" fill="#888">${label(score)}</text>
-    <text x="70" y="97" text-anchor="middle" font-size="11" fill="#aaa">de 100</text>
+    <text x="70" y="97" text-anchor="middle" font-size="11" fill="#aaa">out of 100</text>
   </svg>`;
 }
 
@@ -167,27 +167,27 @@ function renderResult(d){
     <div class="divider"></div>
     <div class="score-box">
       <div class="circle-wrap">
-        <div class="section-title">Puntuación</div>
+        <div class="section-title">Overall score</div>
         ${scoreCircle(d.overall_score)}
       </div>
       <div>
-        <div class="section-title">Por dimensión</div>
+        <div class="section-title">By dimension</div>
         ${dims.map(dm=>dimBar(dm.label,dm.score)).join("")}
       </div>
     </div>
     <div class="divider"></div>
     <div class="two-col">
       <div>
-        <div class="section-title">Puntos fuertes</div>
+        <div class="section-title">Strengths</div>
         ${(d.pros||[]).map(p=>`<div class="item"><div class="dot-green"><svg viewBox="0 0 10 10" fill="none"><path d="M2 5l2.5 2.5L8 3" stroke="#16a34a" stroke-width="1.5" stroke-linecap="round"/></svg></div><span>${p}</span></div>`).join("")}
       </div>
       <div>
-        <div class="section-title">Áreas de mejora</div>
+        <div class="section-title">Areas for improvement</div>
         ${(d.cons||[]).map(c=>`<div class="item"><div class="dot-red"><svg viewBox="0 0 10 10" fill="none"><path d="M3 3l4 4M7 3l-4 4" stroke="#dc2626" stroke-width="1.5" stroke-linecap="round"/></svg></div><span>${c}</span></div>`).join("")}
       </div>
     </div>
     <div class="divider"></div>
-    <div class="section-title">Recomendaciones</div>
+    <div class="section-title">Recommendations</div>
     ${(d.recommendations||[]).map((r,i)=>`<div class="item"><div class="rec-num">${i+1}</div><span>${r}</span></div>`).join("")}
   </div>`;
 }
@@ -214,7 +214,7 @@ async function analyzeSingle(){
   } catch(e){
     clearInterval(msgInterval);
     document.getElementById("singleLoading").style.display="none";
-    document.getElementById("singleError").textContent=e.message||"Error al analizar";
+    document.getElementById("singleError").textContent=e.message||"Failed to analyze listing";
     document.getElementById("singleError").style.display="block";
   } finally{
     document.getElementById("singleBtn").disabled=false;
@@ -253,7 +253,7 @@ async function analyzeBulk(){
 
   let done=0;
   async function one(url){
-    document.getElementById("bulkLoadMsg").textContent=`Analizando: ${url.split("/").pop().slice(0,50)}...`;
+    document.getElementById("bulkLoadMsg").textContent=`Analyzing: ${url.split("/").pop().slice(0,50)}...`;
     const res=await fetch("/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});
     const data=await res.json();
     done++;
@@ -262,7 +262,6 @@ async function analyzeBulk(){
     return {url,...data};
   }
 
-  // Concurrency 3
   const results=[];
   for(let i=0;i<raw.length;i+=3){
     const batch=raw.slice(i,i+3);
@@ -277,14 +276,14 @@ async function analyzeBulk(){
   const el=document.getElementById("bulkResults");
   el.innerHTML=`<div class="card bulk-results">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
-      <div style="font-size:14px;font-weight:600">${results.length} anuncios analizados</div>
+      <div style="font-size:14px;font-weight:600">${results.length} listings analyzed</div>
       <div class="export-row" style="margin:0">
-        <button class="secondary" onclick="exportJSON()">Exportar JSON</button>
-        <button class="yellow" onclick="exportCSV()">Exportar CSV</button>
+        <button class="secondary" onclick="exportJSON()">Export JSON</button>
+        <button class="yellow" onclick="exportCSV()">Export CSV</button>
       </div>
     </div>
     <table>
-      <thead><tr><th>Producto</th><th>Precio</th><th>Puntuación</th><th>Título</th><th>Descripción</th><th>Fotos</th></tr></thead>
+      <thead><tr><th>Product</th><th>Price</th><th>Score</th><th>Title</th><th>Description</th><th>Photos</th></tr></thead>
       <tbody>
         ${results.map(r=>{
           if(r.error) return `<tr><td colspan="6" style="color:#dc2626;font-size:12px">${r.url}<br>${r.error}</td></tr>`;

@@ -5,23 +5,23 @@ import anthropic
 
 client = anthropic.AsyncAnthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
 
-PROMPT_TEMPLATE = """Eres un experto en e-commerce y optimización de listados en Mercado Libre.
-Usá la herramienta de búsqueda web para acceder y analizar este anuncio: {url}
+PROMPT_TEMPLATE = """You are an e-commerce expert specializing in Mercado Libre listing optimization.
+Use the web search tool to access and analyze this listing: {url}
 
-Evaluá en escala 1-10 cada dimensión y devolvé SOLO JSON válido, sin markdown ni texto adicional:
+Score each dimension on a 1-10 scale and return ONLY valid JSON, with no markdown or extra text:
 {{
-  "product_name": "nombre del producto",
-  "category": "categoría del anuncio",
-  "seller": "nombre del vendedor",
-  "price": "precio con formato $XX.XXX",
-  "overall_score": número 0-100,
+  "product_name": "product name",
+  "category": "listing category",
+  "seller": "seller name",
+  "price": "price formatted as $XX,XXX",
+  "overall_score": number 0-100,
   "dimensions": {{
-    "title":       {{"score": número 1-10, "label": "Título"}},
-    "description": {{"score": número 1-10, "label": "Descripción"}},
-    "photos":      {{"score": número 1-10, "label": "Fotografías"}},
-    "price":       {{"score": número 1-10, "label": "Precio"}},
-    "keywords":    {{"score": número 1-10, "label": "Palabras clave"}},
-    "category":    {{"score": número 1-10, "label": "Atributos"}}
+    "title":       {{"score": number 1-10, "label": "Title"}},
+    "description": {{"score": number 1-10, "label": "Description"}},
+    "photos":      {{"score": number 1-10, "label": "Photos"}},
+    "price":       {{"score": number 1-10, "label": "Price"}},
+    "keywords":    {{"score": number 1-10, "label": "Keywords"}},
+    "category":    {{"score": number 1-10, "label": "Attributes"}}
   }},
   "pros": ["pro1", "pro2", "pro3"],
   "cons": ["con1", "con2", "con3"],
@@ -44,13 +44,13 @@ async def analyze_url(url: str) -> dict:
 
         match = re.search(r"\{[\s\S]*\}", text)
         if not match:
-            return {"error": "No se pudo parsear la respuesta del modelo"}
+            return {"error": "Could not parse model response"}
 
         return json.loads(match.group())
 
     except json.JSONDecodeError:
-        return {"error": "JSON inválido en la respuesta del modelo"}
+        return {"error": "Invalid JSON in model response"}
     except anthropic.APIError as e:
-        return {"error": f"Error de API: {str(e)}"}
+        return {"error": f"API error: {str(e)}"}
     except Exception as e:
         return {"error": str(e)}

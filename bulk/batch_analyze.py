@@ -27,13 +27,12 @@ def load_urls(path: str, url_column: str) -> list[str]:
     with open(path, newline="", encoding="utf-8") as f:
         reader = csv.DictReader(f)
         if url_column not in (reader.fieldnames or []):
-            # Try common column names
             candidates = [c for c in (reader.fieldnames or []) if "url" in c.lower()]
             if not candidates:
-                print(f"Error: columna '{url_column}' no encontrada. Columnas disponibles: {reader.fieldnames}")
+                print(f"Error: column '{url_column}' not found. Available columns: {reader.fieldnames}")
                 sys.exit(1)
             url_column = candidates[0]
-            print(f"Usando columna: '{url_column}'")
+            print(f"Using column: '{url_column}'")
         for row in reader:
             url = row[url_column].strip()
             if url:
@@ -47,7 +46,7 @@ async def run(urls: list[str], concurrency: int) -> list[dict]:
 
     async def bounded(i, url):
         async with semaphore:
-            print(f"  [{i}/{total}] Analizando: {url[:80]}")
+            print(f"  [{i}/{total}] Analyzing: {url[:80]}")
             result = await analyze_url(url)
             return {"url": url, **result}
 
@@ -100,34 +99,34 @@ def print_summary(results: list[dict]):
         avg = sum(r["overall_score"] for r in ok) / len(ok)
         best = max(ok, key=lambda r: r["overall_score"])
         worst = min(ok, key=lambda r: r["overall_score"])
-        print(f"\n--- Resumen ---")
-        print(f"  Total analizados : {len(results)}")
-        print(f"  Exitosos         : {len(ok)}")
-        print(f"  Con errores      : {len(errors)}")
-        print(f"  Puntuación media : {avg:.1f}/100")
-        print(f"  Mejor anuncio    : {best['product_name']} ({best['overall_score']}/100)")
-        print(f"  Peor anuncio     : {worst['product_name']} ({worst['overall_score']}/100)")
+        print(f"\n--- Summary ---")
+        print(f"  Total analyzed   : {len(results)}")
+        print(f"  Successful       : {len(ok)}")
+        print(f"  Errors           : {len(errors)}")
+        print(f"  Average score    : {avg:.1f}/100")
+        print(f"  Best listing     : {best['product_name']} ({best['overall_score']}/100)")
+        print(f"  Worst listing    : {worst['product_name']} ({worst['overall_score']}/100)")
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Análisis masivo de anuncios de Mercado Libre")
-    parser.add_argument("input", help="CSV de entrada con URLs")
-    parser.add_argument("--output", help="Archivo de salida (default: ml_analysis_<timestamp>.csv)")
-    parser.add_argument("--format", choices=["csv", "json"], default="csv", help="Formato de salida")
-    parser.add_argument("--concurrency", type=int, default=3, help="Análisis en paralelo (default: 3)")
-    parser.add_argument("--url-column", default="url", help="Nombre de la columna con URLs")
+    parser = argparse.ArgumentParser(description="Bulk Mercado Libre listing analyzer")
+    parser.add_argument("input", help="Input CSV file with URLs")
+    parser.add_argument("--output", help="Output file (default: ml_analysis_<timestamp>.csv)")
+    parser.add_argument("--format", choices=["csv", "json"], default="csv", help="Output format")
+    parser.add_argument("--concurrency", type=int, default=3, help="Parallel analyses (default: 3)")
+    parser.add_argument("--url-column", default="url", help="Name of the column containing URLs")
     args = parser.parse_args()
 
     if not os.environ.get("ANTHROPIC_API_KEY"):
-        print("Error: falta la variable de entorno ANTHROPIC_API_KEY")
+        print("Error: ANTHROPIC_API_KEY environment variable is not set")
         sys.exit(1)
 
     urls = load_urls(args.input, args.url_column)
     if not urls:
-        print("No se encontraron URLs en el archivo.")
+        print("No URLs found in the file.")
         sys.exit(1)
 
-    print(f"Analizando {len(urls)} anuncios (concurrencia: {args.concurrency})...\n")
+    print(f"Analyzing {len(urls)} listings (concurrency: {args.concurrency})...\n")
     results = asyncio.run(run(urls, args.concurrency))
 
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -139,7 +138,7 @@ def main():
     else:
         export_json(results, output)
 
-    print(f"\nResultados guardados en: {output}")
+    print(f"\nResults saved to: {output}")
     print_summary(results)
 
 
